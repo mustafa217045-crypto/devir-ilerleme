@@ -1,0 +1,9 @@
+# Sadece uygulama dosyaları yayınlanır
+*
+!.gitignore
+!index.html
+!hesap.js
+!sw.js
+!manifest.webmanifest
+!icon-192.png
+!icon-512.png

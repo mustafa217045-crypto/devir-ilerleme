@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14181f">
+<title>Devir İlerleme</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Devir İlerleme">
+<style>
+:root{--bg:#14181f;--kart:#1d232d;--kart2:#252c38;--cizgi:#323a48;--yazi:#e8ecf2;--soluk:#93a0b4;--vurgu:#f59e0b;--yesil:#34d399;--kirmizi:#f87171;--mavi:#60a5fa}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--yazi);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--kart);border-bottom:1px solid var(--cizgi);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;flex:1}
+button{font:inherit;color:inherit;background:var(--kart2);border:1px solid var(--cizgi);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.ana{background:var(--vurgu);color:#111;border-color:var(--vurgu);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--vurgu);outline-offset:1px}
+.sekmeler{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+.sekmeler button{white-space:nowrap;border-radius:20px}
+.sekmeler button[aria-pressed=true]{background:var(--vurgu);color:#111;border-color:var(--vurgu);font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:0 14px 20px;max-width:1200px;margin:0 auto}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 430px;align-items:start}#sonuc{position:sticky;top:64px;order:2;max-height:calc(100vh - 76px);overflow:auto}}
+section,.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px 14px}
+section h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--soluk);margin:0 0 10px}
+.alanlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--soluk)}
+.genis{grid-column:1/-1}
+label.kutu{flex-direction:row;align-items:center;gap:8px;color:var(--yazi)}
+input,select{font:inherit;color:var(--yazi);background:var(--kart2);border:1px solid var(--cizgi);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input[type=checkbox]{width:20px;height:20px}
+.satir{display:flex;gap:8px;align-items:end}.satir label{flex:1}
+.ipucu{font-size:12px;color:var(--soluk);margin:8px 0 0}
+#form{display:grid;gap:14px}
+.buyuk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.buyuk div{background:var(--kart2);border-radius:10px;padding:10px 12px}
+.buyuk b{display:block;font-size:30px;color:var(--vurgu);font-variant-numeric:tabular-nums;line-height:1.1}
+.buyuk span{font-size:12px;color:var(--soluk)}
+.ozet{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:14px;margin:0}
+.ozet dt{color:var(--soluk)}.ozet dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.ozet .baslik{grid-column:1/-1;margin-top:10px;padding-top:8px;border-top:1px solid var(--cizgi);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soluk)}
+.bar{height:6px;background:var(--kart2);border-radius:3px;overflow:hidden;grid-column:1/-1;margin:-2px 0 4px}
+.bar i{display:block;height:100%;background:var(--yesil)}
+.mesaj{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:13px}
+.mesaj li{padding:7px 10px;border-radius:8px;background:var(--kart2);border-left:3px solid var(--mavi)}
+.mesaj li.sinir{border-color:var(--vurgu)}.mesaj li.uyari{border-color:#fbbf24}.mesaj li.tehlike{border-color:var(--kirmizi);color:#fecaca}
+.geri{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--kart2);font-size:13px}
+.geri b{display:block;margin-bottom:8px}
+.dugmeler{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dugmeler button{background:var(--kart);padding:9px 6px}
+.geri .satir{margin-top:8px}.geri input{background:var(--kart)}
+.geri small{display:block;margin-top:8px;color:var(--soluk)}
+.geri small button{padding:2px 8px;font-size:12px;margin-left:6px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--soluk);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{padding:5px 4px;border-bottom:1px solid var(--cizgi);text-align:left;vertical-align:top}
+td.s{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dus{color:var(--kirmizi)}.art{color:var(--yesil)}
+td small{color:var(--soluk)}
+dialog{background:var(--kart);color:var(--yazi);border:1px solid var(--cizgi);border-radius:12px;width:min(620px,94vw);max-height:90vh;padding:16px}
+dialog::backdrop{background:#000a}
+.liste{display:grid;gap:6px;margin:10px 0}
+.liste div{display:flex;gap:8px;align-items:center;background:var(--kart2);border-radius:8px;padding:8px 10px}
+.liste div span{flex:1}.liste small{color:var(--soluk)}
+.sag{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.hedef{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--kart2);border:1px solid var(--vurgu);font-size:13px}
+.hedef>b{display:block;font-size:14px;margin-bottom:6px}
+.hedef .alt{color:var(--soluk);margin:8px 0 4px}
+.hedef ul,.hedef ol{margin:0;padding-left:20px;display:grid;gap:4px}
+.hedef ol li small{color:var(--soluk)}
+.hedef .tamam{color:var(--yesil);font-weight:600;margin-top:8px}.hedef .eksik{color:var(--kirmizi);font-weight:600;margin-top:8px}
+#bildirim{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--yesil);color:#06281d;padding:10px 16px;border-radius:10px;font-weight:600;z-index:20}
+</style>
+</head>
+<body>
+<header><h1>Devir · İlerleme</h1><button id="takimBtn" type="button">Takımlar</button><button id="tezgahBtn" type="button">Tezgahlar</button></header>
+<nav class="sekmeler" id="sekmeler" aria-label="İşlem"></nav>
+<main>
+<div id="sonuc" class="kart" aria-live="polite"></div>
+<form id="form" onsubmit="return false">
+  <section>
+    <h2>Hedef devir / ilerleme (ops.)</h2>
+    <div class="alanlar">
+      <label>Hedef S (dev/dk)<input data-k="hedefS" type="number" inputmode="numeric" placeholder="ör. 6000"></label>
+      <label id="hedefFAlan">Hedef F (mm/dk)<input data-k="hedefF" type="number" inputmode="decimal" step="any" placeholder="ör. 1500"></label>
+    </div>
+    <p class="ipucu">Ulaşmak istediğin değerleri gir: bu değerlerde ne olacağını ve hedefe ulaşmak için neyin değişmesi gerektiğini gösterir.</p>
+  </section>
+  <section>
+    <h2>Tezgah ve malzeme</h2>
+    <div class="alanlar">
+      <label class="genis">Tezgah<select data-k="tezgah" id="tezgahSec"></select></label>
+      <label class="genis">Malzeme<select data-k="malz" id="malzSec"></select></label>
+      <label>Sertlik (ops.)<input data-k="sertlik" type="number" inputmode="decimal" step="any" placeholder="tablo değeri"></label>
+      <label>Birim<select data-k="sertBirim"><option>HRC</option><option>HB</option></select></label>
+    </div>
+  </section>
+  <section>
+    <h2>Takım</h2>
+    <div class="alanlar">
+      <label class="genis">Kayıtlı takım<select data-k="takim" id="takimSec"></select></label>
+      <label class="genis">Takım malzemesi<select data-k="tm" id="tmSec"></select></label>
+      <label><span data-lbl="D">Takım çapı D (mm)</span><input data-k="D" type="number" inputmode="decimal" step="any" value="10"></label>
+      <label data-op="freze rayba">Ağız sayısı z<input data-k="z" type="number" inputmode="numeric" value="4"></label>
+      <label data-op="freze">Sarkma L (mm)<input data-k="L" type="number" inputmode="decimal" step="any" placeholder="tutucudan uca"></label>
+      <label data-op="freze">Uç tipi<select data-k="ucTip" id="ucSec"></select></label>
+      <label data-op="freze" id="rAlan">Köşe radyüsü R (mm)<input data-k="R" type="number" inputmode="decimal" step="any"></label>
+      <label>Takım durumu<select data-k="takimDurum" id="tdurSec"></select></label>
+      <label data-op="freze matkap rayba tarama" class="genis" id="tutAlan">Tutucu<select data-k="tut" id="tutSec"></select></label>
+      <label data-op="freze" class="kutu genis"><input data-k="helis" type="checkbox">Değişken helis / titreşim önleyici takım</label>
+      <label data-op="kilavuz">Adım P (mm)<input data-k="P" type="number" inputmode="decimal" step="any" placeholder="otomatik"></label>
+      <label data-op="kilavuz">Kılavuz tipi<select data-k="klTip"><option value="kesme">Kesme (spiral / düz)</option><option value="form">Ovalama (form)</option></select></label>
+      <label data-op="torna tarama">Köşe radüsü r (mm)<input data-k="r" type="number" inputmode="decimal" step="any" value="0.8"></label>
+      <label data-op="torna tarama">Yanaşma açısı κr (°)<input data-k="kr" type="number" inputmode="decimal" value="95"></label>
+      <label data-op="tarama">Bar çapı (mm)<input data-k="barD" type="number" inputmode="decimal" step="any"></label>
+      <label data-op="tarama">Bar sarkması (mm)<input data-k="barL" type="number" inputmode="decimal" step="any"></label>
+      <label data-op="tarama">Bar malzemesi<select data-k="barM" id="barSec"></select></label>
+    </div>
+    <p class="ipucu" id="bilemeIpucu" hidden>Bilenmiş takımda D alanına ölçülen gerçek çapı girin.</p>
+  </section>
+  <section>
+    <h2>Kesme</h2>
+    <div class="alanlar">
+      <label data-op="freze">ae radyal (mm)<input data-k="ae" type="number" inputmode="decimal" step="any" placeholder="D/2"></label>
+      <label data-op="freze torna tarama">ap eksenel (mm)<input data-k="ap" type="number" inputmode="decimal" step="any"></label>
+      <label data-op="freze tarama">İşlem<select data-k="tip"><option value="kaba">Kaba</option><option value="finis">Finiş</option></select></label>
+      <label data-op="matkap kilavuz rayba">Delik derinliği (mm)<input data-k="derinlik" type="number" inputmode="decimal" step="any" placeholder="3×D"></label>
+      <label data-op="rayba">Rayba payı Ø (mm)<input data-k="pay" type="number" inputmode="decimal" step="any" value="0.2"></label>
+      <label data-op="torna tarama">Hedef Ra (µm, ops.)<input data-k="raHedef" type="number" inputmode="decimal" step="any"></label>
+    </div>
+  </section>
+  <section>
+    <h2>Koşullar</h2>
+    <div class="alanlar">
+      <label>Parça bağlama<select data-k="baglama" id="bagSec"></select></label>
+      <label>Soğutma<select data-k="sogutma" id="sogSec"></select></label>
+      <label>Ömür hedefi<select data-k="omur" id="omurSec"></select></label>
+    </div>
+  </section>
+  <section>
+    <h2>Süre ve maliyet (ops.)</h2>
+    <div class="alanlar">
+      <label data-op="freze torna tarama">Parça başı kesme yolu (mm)<input data-k="yol" type="number" inputmode="decimal" step="any" placeholder="CAM'den"></label>
+      <label data-op="matkap kilavuz rayba">Parça başı delik adedi<input data-k="adet" type="number" inputmode="numeric"></label>
+      <label><span id="fiyatLbl">Takım fiyatı (TL)</span><input data-k="fiyat" type="number" inputmode="decimal" step="any"></label>
+      <label>Katalog ömrü (dk)<input data-k="omurDk" type="number" inputmode="decimal" step="any" id="omurDkIn"></label>
+    </div>
+    <p class="ipucu">Tezgah saat ücreti Tezgahlar ekranından girilir.</p>
+  </section>
+  <section>
+    <h2>Katalog değeri (ops.)</h2>
+    <div class="alanlar">
+      <label>Katalog Vc (m/dk)<input data-k="vcKat" type="number" inputmode="decimal" step="any" placeholder="tablodan"></label>
+      <label data-op="freze matkap torna tarama rayba"><span id="fKatLbl">Katalog fz</span><input data-k="fKat" type="number" inputmode="decimal" step="any" placeholder="tablodan"></label>
+    </div>
+    <p class="ipucu">Takımın kataloğundaki değeri girersen tablo yerine o kullanılır, tüm düzeltmeler onun üstüne uygulanır.</p>
+  </section>
+</form>
+</main>
+
+<dialog id="kayitDlg">
+  <h2 id="kayitBaslik" style="margin:0 0 4px;font-size:18px"></h2>
+  <div class="liste" id="kayitListe"></div>
+  <form id="kayitForm" method="dialog">
+    <div class="alanlar" id="kayitAlanlar"></div>
+    <p class="ipucu" id="kayitIpucu"></p>
+    <div class="sag"><button type="button" id="kayitKapat">Kapat</button><button type="button" id="kayitYeni">Yeni</button><button class="ana" type="submit">Kaydet</button></div>
+  </form>
+</dialog>
+<div id="bildirim" hidden role="status"></div>
+
+<script src="hesap.js"></script>
+<script>
+'use strict';
+const H = window.Hesap, $ = s => document.querySelector(s);
+const ISLEM = {freze:'Parmak freze', matkap:'Matkap', torna:'Torna', tarama:'Tarama / bara', kilavuz:'Kılavuz', rayba:'Rayba'};
+const VARSAYILAN_TEZGAH = [
+  {id:'t1', ad:'Örnek dik işleme BT40', tip:'freze', kw:11, nm:70, nmax:10000, konik:'bt40', durum:'iyi', saat:'', egri:''},
+  {id:'t2', ad:'Örnek CNC torna', tip:'torna', kw:15, nm:200, nmax:4000, konik:'torna', durum:'iyi', saat:'', egri:''},
+];
+const oku = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) ?? v; } catch { return v; } };
+const yaz = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const veri = {tezgah: oku('dh_tezgah', VARSAYILAN_TEZGAH), takim: oku('dh_takim', [])};
+let ogren = oku('dh_ogren', {});
+let durum = oku('dh_girdi', {islem:'freze'});
+let son = null; // son hesap sonucu (geri bildirim için)
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const adlar = obj => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v.ad]));
+const secenek = obj => Object.entries(obj).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+const doldur = (sel, obj) => { sel.innerHTML = secenek(adlar(obj)); };
+doldur($('#tmSec'), H.TM); doldur($('#tutSec'), H.TUT); doldur($('#bagSec'), H.BAG); doldur($('#sogSec'), H.SOG);
+doldur($('#omurSec'), H.OMUR); doldur($('#barSec'), H.BAR); doldur($('#ucSec'), H.UC); doldur($('#tdurSec'), H.TDUR);
+$('#malzSec').innerHTML = ['P','M','K','N','S','H'].map(g => `<optgroup label="${g}">` + H.MALZ.filter(m => m.iso === g).map(m => `<option value="${m.id}">${m.ad.slice(4)}</option>`).join('') + '</optgroup>').join('');
+$('#malzSec').value = 'p2'; $('#tutSec').value = 'er'; $('#omurSec').value = 'normal'; $('#bagSec').value = 'normal';
+
+function seciciDoldur() {
+  const tz = $('#tezgahSec').value, tk = $('#takimSec').value;
+  $('#tezgahSec').innerHTML = veri.tezgah.map(t => `<option value="${t.id}">${esc(t.ad)} — ${t.kw} kW, ${t.nmax} dev</option>`).join('');
+  $('#takimSec').innerHTML = '<option value="">— Elle giriş —</option>' + veri.takim.map(t => `<option value="${t.id}">${esc(t.ad)} (${ISLEM[t.islem]}, Ø${t.D})</option>`).join('');
+  if (tz && veri.tezgah.some(t => t.id === tz)) $('#tezgahSec').value = tz;
+  if (veri.takim.some(t => t.id === tk)) $('#takimSec').value = tk;
+}
+
+$('#sekmeler').innerHTML = Object.entries(ISLEM).map(([k, v]) => `<button type="button" data-islem="${k}">${v}</button>`).join('');
+$('#sekmeler').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { durum.islem = b.dataset.islem; uygulaIslem(); hesapla(); } });
+
+const seciliTezgah = () => veri.tezgah.find(t => t.id === $('#tezgahSec').value) || veri.tezgah[0] || VARSAYILAN_TEZGAH[0];
+function uygulaIslem() {
+  const op = durum.islem;
+  document.querySelectorAll('#sekmeler button').forEach(b => b.setAttribute('aria-pressed', b.dataset.islem === op));
+  document.querySelectorAll('[data-op]').forEach(el => { el.hidden = !el.dataset.op.split(' ').includes(op); });
+  $('[data-lbl=D]').textContent = op === 'torna' ? 'Parça çapı D (mm)' : op === 'tarama' ? 'Delik çapı D (mm)' : op === 'kilavuz' ? 'Diş çapı D (mm, M…)' : 'Takım çapı D (mm)';
+  $('#fKatLbl').textContent = op === 'freze' ? 'Katalog fz (mm/diş)' : 'Katalog f (mm/dev)';
+  $('#fiyatLbl').textContent = op === 'torna' || op === 'tarama' ? 'Uç ağzı fiyatı (TL)' : 'Takım fiyatı (TL)';
+  $('#omurDkIn').placeholder = H.OMUR_DK[op] + ' (varsayılan)';
+  $('#hedefFAlan').hidden = op === 'kilavuz'; // kılavuzda F = S × P
+  const tz = seciliTezgah();
+  $('#tutAlan').hidden = !['freze','matkap','rayba'].includes(op) && !(op === 'tarama' && tz.tip !== 'torna');
+  $('#rAlan').hidden = op !== 'freze' || $('#ucSec').value !== 'rad';
+  $('#bilemeIpucu').hidden = !$('#tdurSec').value.startsWith('bil');
+  const istenen = op === 'torna' ? 'torna' : op === 'tarama' ? null : 'freze';
+  if (istenen && tz.tip !== istenen) { const t = veri.tezgah.find(t => t.tip === istenen); if (t) $('#tezgahSec').value = t.id; }
+}
+
+function girdiTopla() {
+  const g = {islem: durum.islem};
+  document.querySelectorAll('#form [data-k]').forEach(el => { g[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; });
+  return g;
+}
+const ogrenAnahtar = g => [g.tezgah, g.malz, g.islem, g.takim || '-'].join('|');
+
+const f = (x, d = 0) => x == null || !isFinite(x) ? '–' : x.toLocaleString('tr-TR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const yuzde = k => { const p = Math.round((k - 1) * 100); return p === 0 ? '<span>—</span>' : `<span class="${p < 0 ? 'dus' : 'art'}">${p > 0 ? '+' : ''}${p}%</span>`; };
+const sureYaz = dk => dk < 1 ? f(dk * 60) + ' sn' : dk < 60 ? `${Math.floor(dk)} dk ${f((dk % 1) * 60)} sn` : `${Math.floor(dk / 60)} sa ${f(dk % 60)} dk`;
+
+function hesapla() {
+  const g = girdiTopla(), tz = seciliTezgah();
+  durum = {...g}; yaz('dh_girdi', durum);
+  Object.assign(g, {makine: tz, konik: tz.konik, durum: tz.durum, tezgahTip: tz.tip, ogren: ogren[ogrenAnahtar(g)]});
+  if (!(+g.D > 0)) { $('#sonuc').innerHTML = '<p>Çap girin.</p>'; son = null; return; }
+  const r = H.hesapla(g), op = g.islem; son = r;
+  const fBirim = op === 'freze' ? 'mm/diş' : 'mm/dev';
+  let h = `<div class="buyuk"><div><span>Devir S</span><b>${f(r.n)}</b><span>dev/dk</span></div><div><span>İlerleme F</span><b>${f(r.vf)}</b><span>mm/dk</span></div></div><dl class="ozet">`;
+  h += `<dt>Kesme hızı Vc</dt><dd>${f(r.vc)} m/dk</dd>`;
+  if (Math.abs(r.Dn - +g.D) > 1e-6) h += `<dt>Etkin kesme çapı</dt><dd>Ø${f(r.Dn, 2)}</dd>`;
+  if (op === 'kilavuz') h += `<dt>Adım (F = S × P)</dt><dd>${f(r.f, 2)} mm</dd><dt>Matkap çapı</dt><dd>Ø${f(r.kilavuzMatkap, 2)}</dd>`;
+  else h += `<dt>${r.fAd === 'fz' ? 'Diş başı ilerleme fz' : 'Devir başı ilerleme f'}</dt><dd>${f(r.f, 3)} ${fBirim}</dd>`;
+  if (r.hex != null && Math.abs(r.hex - r.f) > 1e-4) h += `<dt>Gerçek talaş kalınlığı hex</dt><dd>${f(r.hex, 3)} mm</dd>`;
+  const pOran = Math.min(1, r.pIst / r.pav);
+  h += `<dt>Güç (tezgahtan)</dt><dd>${f(r.pIst, 2)} / ${f(r.pav, 1)} kW</dd><div class="bar"><i style="width:${pOran * 100}%;background:${pOran > .9 ? 'var(--kirmizi)' : pOran > .7 ? 'var(--vurgu)' : 'var(--yesil)'}"></i></div>`;
+  h += `<dt>Tork</dt><dd>${f(r.mc, 1)} Nm</dd>`;
+  if (r.mrr) h += `<dt>Talaş hacmi</dt><dd>${f(r.mrr, 1)} cm³/dk</dd>`;
+  if (r.delta != null) h += `<dt>Takım sehimi</dt><dd>${f(r.delta * 1000)} µm</dd>`;
+  if (r.ra != null) h += `<dt>Teorik yüzey Ra</dt><dd>${f(r.ra, 2)} µm</dd>`;
+  if (r.tarak != null) h += `<dt>Tarak yüksekliği</dt><dd>${f(r.tarak * 1000, 1)} µm</dd>`;
+  if (r.sure) {
+    const s = r.sure, top = (s.takimTL || 0) + (s.tezTL || 0);
+    h += `<dt class="baslik">Süre ve maliyet (parça başı)</dt><dt>Kesme süresi</dt><dd>${sureYaz(s.tKes)}</dd><dt>Takım ömrü</dt><dd>${f(s.omurDk)} dk</dd><dt>Takım başına parça</dt><dd>${f(s.parca, s.parca < 10 ? 1 : 0)}</dd>`;
+    if (s.takimTL != null) h += `<dt>Takım maliyeti</dt><dd>${f(s.takimTL, 2)} TL</dd>`;
+    if (s.tezTL != null) h += `<dt>Tezgah maliyeti</dt><dd>${f(s.tezTL, 2)} TL</dd>`;
+    if (s.takimTL != null && s.tezTL != null) h += `<dt><b>Toplam</b></dt><dd><b>${f(top, 2)} TL</b></dd>`;
+  }
+  h += '</dl><ul class="mesaj">';
+  r.sinirlar.forEach(s => h += `<li class="sinir">${esc(s)}</li>`);
+  r.uyarilar.forEach(u => h += `<li class="${u.sev}">${esc(u.s)}</li>`);
+  h += '</ul>';
+  // --- ters hesap ---
+  const hS = +g.hedefS, hF = +g.hedefF;
+  if (hS > 0 && (op === 'kilavuz' || hF > 0)) {
+    const a = H.hedefAnaliz(g, {n: hS, vf: hF}, veri.tezgah);
+    const hEng = list => list.length ? '<ul>' + list.map(e => `<li>${esc(e.s)}</li>`).join('') + '</ul>' : '<ul><li>Engel yok, değerler güvenli aralıkta.</li></ul>';
+    h += `<div class="hedef"><b>🎯 Hedef: S ${f(hS)} · F ${op === 'kilavuz' ? f(hS * r.f) : f(hF)} mm/dk</b>`;
+    if (a.ulasildi && !a.adimlar.length) h += `<div class="tamam">✓ Bu şartlarda hedefe zaten ulaşılıyor (öneri S ${f(a.son.n)} · F ${f(a.son.vf)}).</div>`;
+    else {
+      h += `<div class="alt">Şu anki düzende bu değerlerle çalışırsan:</div>${hEng(a.simdi.engel)}<div class="alt">Tahmini takım ömrü: ${f(a.simdi.omurDk, 1)} dk</div>`;
+      if (a.adimlar.length) h += '<div class="alt">Hedefe ulaşmak için (en etkiliden başlayarak):</div><ol>' + a.adimlar.map(x => `<li>${esc(x.ad)} <small>→ S ${f(x.n)} · F ${f(x.vf)}${x.not ? ' · ' + esc(x.not) : ''}</small></li>`).join('') + '</ol>';
+      h += a.ulasildi ? '<div class="tamam">✓ Bu değişikliklerle hedefe ulaşılıyor.</div>'
+        : `<div class="eksik">✗ Bu değişikliklerle en fazla S ${f(a.son.n)} · F ${f(a.son.vf)}. Kalan engeller:</div>${hEng(a.sonra.engel)}`;
+    }
+    h += '</div>';
+  }
+  const og = g.ogren;
+  h += `<div class="geri"><b>Tezgahta denedin mi? Söyle, öğreneyim.</b>
+    <div class="dugmeler"><button type="button" data-gb="tuttu">✓ Tuttu</button><button type="button" data-gb="arttir">↑ Daha fazla gider</button><button type="button" data-gb="titre">〰 Titreşti / zorlandı</button><button type="button" data-gb="kirdi">✗ Kırıldı / ağız attı</button></div>
+    <div class="satir"><label>Kullandığım S<input id="gS" type="number" inputmode="numeric"></label><label>Kullandığım F<input id="gF" type="number" inputmode="decimal" step="any"${op === 'kilavuz' ? ' disabled placeholder="S × P"' : ''}></label><button type="button" data-gb="gercek">Kaydet</button></div>
+    <small>${og ? `Bu tezgah + malzeme + işlem${g.takim ? ' + takım' : ''} için öğrenilen: Vc ${yuzde(og.vc)}, ${r.fAd} ${yuzde(og.f)} (${og.adet} kayıt)<button type="button" data-gb="sifirla">Sıfırla</button>` : 'Bu tezgah + malzeme + işlem için henüz kayıt yok.'}</small></div>`;
+  h += `<details open><summary>Hesaba giren faktörler (Vc ${yuzde(r.pv)}, ${r.fAd} ${op === 'kilavuz' ? '—' : yuzde(r.pf)})</summary><table><thead><tr><th>Faktör</th><th class="s">Vc</th><th class="s">${r.fAd}</th></tr></thead><tbody>`;
+  r.faktorler.forEach(x => h += `<tr><td>${esc(x.ad)}<br><small>${esc(x.not)}</small></td><td class="s">${yuzde(x.vc)}</td><td class="s">${yuzde(x.f)}</td></tr>`);
+  h += '</tbody></table><p class="ipucu">Katsayılar atölye başlangıç değeridir. Tezgah başında sesi ve talaşı dinleyip geri bildirim verin.</p></details>';
+  $('#sonuc').innerHTML = h;
+}
+
+// --- öğrenen sistem ---
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const GB = {tuttu: [1, 1], arttir: [1.03, 1.1], titre: [.93, .85], kirdi: [.9, .7]};
+const GB_MESAJ = {tuttu: 'Kaydedildi: değerler doğrulandı', arttir: 'İlerleme %10 artırıldı', titre: 'İlerleme %15, hız %7 düşürüldü', kirdi: 'İlerleme %30, hız %10 düşürüldü', gercek: 'Kullandığın değerler öğrenildi', sifirla: 'Öğrenilenler sıfırlandı'};
+function bildir(s) { const b = $('#bildirim'); b.textContent = s; b.hidden = false; clearTimeout(bildir.t); bildir.t = setTimeout(() => b.hidden = true, 2200); }
+$('#sonuc').addEventListener('click', e => {
+  const tip = e.target.dataset?.gb; if (!tip || !son) return;
+  const g = girdiTopla(), k = ogrenAnahtar(g);
+  if (tip === 'sifirla') { if (!confirm('Bu kombinasyon için öğrenilenler silinsin mi?')) return; delete ogren[k]; }
+  else {
+    let [kv, kf] = GB[tip] || [1, 1];
+    if (tip === 'gercek') {
+      const S = +$('#gS').value, F = g.islem === 'kilavuz' ? S * son.f : +$('#gF').value;
+      if (!(S > 0 && F > 0)) { alert('Kullandığın devir ve ilerlemeyi gir.'); return; }
+      // log-ortalama ile yarı yarıya yaklaş: tek kayıt her şeyi değiştirmesin
+      kv = Math.pow(S / son.n, .6);
+      kf = g.islem === 'kilavuz' ? 1 : Math.pow((F / S) / (son.vf / son.n), .6);
+    }
+    const o = ogren[k] || {vc: 1, f: 1, adet: 0};
+    ogren[k] = {vc: clamp(o.vc * kv, .4, 1.8), f: clamp(o.f * kf, .4, 1.8), adet: o.adet + 1};
+  }
+  yaz('dh_ogren', ogren); hesapla(); bildir(GB_MESAJ[tip]);
+});
+
+// --- kayıt pencereleri (tezgah / takım) ---
+const KAYIT = {
+  tezgah: {baslik: 'Tezgahlar', anahtar: 'dh_tezgah', alanlar: [
+    ['ad', 'Adı', 'text', {req: 1, genis: 1, ph: 'ör. Spinner U5-630'}],
+    ['tip', 'Tipi', 'sel', {sec: {freze: 'İşleme merkezi / freze', torna: 'Torna'}}],
+    ['kw', 'Güç (kW)', 'num', {req: 1}], ['nm', 'Maks. tork (Nm)', 'num', {req: 1}], ['nmax', 'Maks. devir', 'num', {req: 1}],
+    ['konik', 'İş mili koniği', 'sel', {sec: adlar(H.KON)}], ['durum', 'Durumu', 'sel', {sec: adlar(H.DURUM)}],
+    ['saat', 'Saat ücreti (TL)', 'num', {}],
+    ['egri', 'Güç eğrisi (ops.) — devir:kW', 'text', {genis: 1, ph: 'ör. 750:5.5, 1500:11, 8000:11, 10000:8'}],
+  ], yeni: {tip: 'freze', konik: 'bt40', durum: 'iyi'},
+  ozet: t => `${t.kw} kW · ${t.nm} Nm · ${t.nmax} dev · ${H.KON[t.konik]?.ad || ''} · ${H.DURUM[t.durum]?.ad || ''}${t.saat ? ' · ' + t.saat + ' TL/sa' : ''}${t.egri ? ' · eğri var' : ''}`,
+  ipucu: 'Tork bilinmiyorsa: tork ≈ güç(kW) × 9549 / tam güce çıktığı devir. Güç eğrisi tezgah kitapçığındaki S1 eğrisinden okunur; boş bırakılırsa sabit güç + tork sınırı kullanılır.'},
+  takim: {baslik: 'Takımlar', anahtar: 'dh_takim', alanlar: [
+    ['ad', 'Adı / kodu', 'text', {req: 1, genis: 1, ph: 'ör. Nanaloy Ø10 4A AlTiN'}],
+    ['islem', 'İşlem', 'sel', {sec: ISLEM}], ['tm', 'Takım malzemesi', 'sel', {sec: adlar(H.TM)}],
+    ['D', 'Çap D (mm)', 'num', {req: 1}], ['z', 'Ağız sayısı', 'num', {}],
+    ['ucTip', 'Uç tipi', 'sel', {sec: adlar(H.UC)}], ['R', 'Köşe radyüsü R', 'num', {}],
+    ['L', 'Sarkma L (mm)', 'num', {}], ['tut', 'Tutucu', 'sel', {sec: adlar(H.TUT)}],
+    ['takimDurum', 'Durumu', 'sel', {sec: adlar(H.TDUR)}],
+    ['vcKat', 'Katalog Vc', 'num', {}], ['fKat', 'Katalog fz / f', 'num', {}],
+    ['fiyat', 'Fiyat (TL)', 'num', {}], ['omurDk', 'Katalog ömrü (dk)', 'num', {}],
+  ], yeni: {islem: 'freze', tm: 'kk', ucTip: 'duz', tut: 'er', takimDurum: 'yeni'},
+  ozet: t => `${ISLEM[t.islem]} · Ø${t.D}${t.z ? ' · ' + t.z + ' ağız' : ''} · ${H.TM[t.tm]?.ad || ''}${t.vcKat ? ' · Vc ' + t.vcKat : ''}${t.fKat ? ' · f ' + t.fKat : ''}${t.takimDurum && t.takimDurum !== 'yeni' ? ' · ' + H.TDUR[t.takimDurum].ad : ''}`,
+  ipucu: 'Kayıtlı takımı seçince bilgileri forma dolar; öğrenilen geri bildirimler o takıma özel tutulur.'},
+};
+let aktif = null, duzenlenen = null;
+const dlg = $('#kayitDlg'), kf = $('#kayitForm');
+function kayitAc(tur) {
+  aktif = tur; const c = KAYIT[tur];
+  $('#kayitBaslik').textContent = c.baslik; $('#kayitIpucu').textContent = c.ipucu;
+  $('#kayitAlanlar').innerHTML = c.alanlar.map(([k, ad, tip, o]) => `<label${o.genis ? ' class="genis"' : ''}>${esc(ad)}${tip === 'sel'
+    ? `<select name="${k}">${secenek(o.sec)}</select>`
+    : `<input name="${k}"${tip === 'num' ? ' type="number" step="any" inputmode="decimal"' : ''}${o.req ? ' required' : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>`}</label>`).join('');
+  listeCiz(); formaYaz(null); dlg.showModal();
+}
+function listeCiz() {
+  const c = KAYIT[aktif];
+  $('#kayitListe').innerHTML = veri[aktif].map(t => `<div><span>${esc(t.ad)}<br><small>${esc(c.ozet(t))}</small></span><button type="button" data-duz="${t.id}">Düzenle</button><button type="button" data-sil="${t.id}" aria-label="${esc(t.ad)} sil">Sil</button></div>`).join('') || '<p class="ipucu">Henüz kayıt yok. Aşağıdan ekleyin.</p>';
+}
+function formaYaz(t) {
+  duzenlenen = t ? t.id : null;
+  if (!t && aktif === 'takim') { // yeni takım: formdaki mevcut değerlerle başla
+    const g = girdiTopla(); t = {...g, ad: '', id: null};
+  }
+  KAYIT[aktif].alanlar.forEach(([k]) => kf.elements[k].value = (t ? t[k] : KAYIT[aktif].yeni[k]) ?? KAYIT[aktif].yeni[k] ?? '');
+}
+const kaydet = () => { yaz(KAYIT[aktif].anahtar, veri[aktif]); seciciDoldur(); };
+$('#tezgahBtn').onclick = () => kayitAc('tezgah');
+$('#takimBtn').onclick = () => kayitAc('takim');
+$('#kayitKapat').onclick = () => dlg.close();
+$('#kayitYeni').onclick = () => formaYaz(null);
+$('#kayitListe').onclick = e => {
+  const d = e.target.dataset;
+  if (d.duz) formaYaz(veri[aktif].find(t => t.id === d.duz));
+  if (d.sil && confirm('Bu kayıt silinsin mi?')) { veri[aktif] = veri[aktif].filter(t => t.id !== d.sil); kaydet(); listeCiz(); uygulaIslem(); hesapla(); }
+};
+kf.addEventListener('submit', e => {
+  e.preventDefault();
+  const t = {id: duzenlenen || aktif[0] + Date.now()};
+  for (const [k, , tip, o] of KAYIT[aktif].alanlar) {
+    const v = kf.elements[k].value.trim();
+    if (tip === 'num' && v !== '' && !(+v > 0)) { alert(`"${k}" pozitif sayı olmalı.`); return; }
+    t[k] = tip === 'num' && v !== '' ? +v : v;
+  }
+  if (aktif === 'tezgah' && !(t.kw > 0 && t.nm > 0 && t.nmax > 0)) { alert('Güç, tork ve devir 0\'dan büyük olmalı.'); return; }
+  const i = veri[aktif].findIndex(x => x.id === t.id);
+  if (i >= 0) veri[aktif][i] = t; else veri[aktif].push(t);
+  kaydet();
+  if (aktif === 'tezgah') $('#tezgahSec').value = t.id; else { $('#takimSec').value = t.id; takimUygula(); }
+  listeCiz(); formaYaz(t); uygulaIslem(); hesapla(); bildir('Kaydedildi');
+});
+
+// kayıtlı takımı forma uygula
+const TAKIM_ALAN = ['tm', 'D', 'z', 'ucTip', 'R', 'L', 'tut', 'takimDurum', 'vcKat', 'fKat', 'fiyat', 'omurDk'];
+function takimUygula() {
+  const t = veri.takim.find(x => x.id === $('#takimSec').value); if (!t) return;
+  TAKIM_ALAN.forEach(k => { const el = $(`#form [data-k="${k}"]`); if (el && t[k] !== undefined) el.value = t[k]; });
+  durum.islem = t.islem;
+}
+
+// başlat
+seciciDoldur();
+document.querySelectorAll('#form [data-k]').forEach(el => {
+  const v = durum[el.dataset.k];
+  if (v != null) { if (el.type === 'checkbox') el.checked = v; else el.value = v; }
+});
+if (!$('#tezgahSec').value) $('#tezgahSec').selectedIndex = 0;
+$('#form').addEventListener('input', hesapla);
+$('#form').addEventListener('change', e => {
+  if (e.target.id === 'takimSec') takimUygula();
+  if (['tezgahSec', 'takimSec', 'ucSec', 'tdurSec'].includes(e.target.id)) uygulaIslem();
+  hesapla();
+});
+uygulaIslem(); hesapla();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
