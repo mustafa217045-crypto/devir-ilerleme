@@ -80,6 +80,8 @@ const TDUR = {
   asin:{ad:'Aşınmış (bileme zamanı gelmiş)',vc:.8,f:.85,T:.3},
 };
 const UC = { duz:{ad:'Düz (köşesi keskin)'}, rad:{ad:'Köşe radyüslü'}, kure:{ad:'Küresel (ball)'} };
+// takma uçlu freze giriş açıları (κr). yuv: yuvarlak uç, iC çaplı radyüslü takım gibi hesaplanır
+const KTIP = { '90':{ad:'90° köşe / omuz frezesi'}, '75':{ad:'75°'}, '45':{ad:'45° alın frezesi'}, '15':{ad:'10–15° yüksek ilerleme'}, yuv:{ad:'Yuvarlak uç (iC)'} };
 const OMUR_DK = {freze:30, matkap:30, torna:15, tarama:15, kilavuz:60, rayba:60}; // katalog ömür varsayımı
 const BAR = { celik:{ad:'Çelik bar',lim:4,E:210000}, karbur:{ad:'Karbür bar',lim:6,E:600000}, sonum:{ad:'Titreşim sönümlü bar',lim:10,E:210000} };
 const KL_ADIM = {3:.5,4:.7,5:.8,6:1,8:1.25,10:1.5,12:1.75,14:2,16:2,18:2.5,20:2.5,22:2.5,24:3,27:3,30:3.5};
@@ -116,6 +118,9 @@ function hesapla(g) {
   const fak = (ad, vc, f, not) => F.push({ad, vc, f, not: not || ''});
   const uyar = (s, sev) => U.push({s, sev: sev || 'uyari'});
   const D = num(g.D) || 10;
+  const takma = g.govde === 'takma' && (op === 'freze' || op === 'matkap');
+  const kTip = takma && op === 'freze' ? (KTIP[g.kTip] ? g.kTip : '90') : null;
+  if (kTip) g = {...g, ucTip: kTip === 'yuv' ? 'rad' : 'duz', R: kTip === 'yuv' ? (num(g.iC) || 10) / 2 : 0};
   const mak = g.makine || {kw: 11, nm: 70, nmax: 10000};
   const donen = op === 'freze' || op === 'matkap' || op === 'rayba' || op === 'kilavuz' || (op === 'tarama' && g.tezgahTip !== 'torna');
 
@@ -128,6 +133,10 @@ function hesapla(g) {
   else if (op === 'tarama') { vcB = m.tr[0] * .9; fB = m.tr[1] * .6; fAd = 'f'; }
   else if (op === 'rayba') { vcB = m.ry[0]; fB = m.ry[1] * Math.pow(D / 10, .6); fAd = 'f'; }
   else { vcB = m.kl; fB = num(g.P) || KL_ADIM[Math.round(D)] || D * .15; fAd = 'P'; }
+  // takma uç: talaş kalınlığı uç geometrisine bağlı, çapla büyümez. shortcut: P çeliğinde Sandvik/ISCAR orta geometri (hex ≈ .14, U-matkap Vc ~200 f ~.1) oranları; malzeme başına katalogla doğrulanmadı
+  if (takma && op === 'freze') fB = m.fr[1] * 2;
+  if (takma && op === 'matkap') { vcB = m.mt[0] * 1.8; fB = m.mt[1] * .4; }
+  if (takma) fak('Takma uçlu gövde', 1, 1, op === 'freze' ? `Uç başına talaş ${fB.toFixed(3)} (çaptan bağımsız)` : 'U-matkap: yüksek Vc, düşük f');
 
   let vc = vcB, f = fB;
   if (vcKat) { vc = vcKat; fak('Katalog Vc (elle)', 1, 1, `Vc ${vcKat} m/dk tablo yerine`); }
@@ -179,12 +188,16 @@ function hesapla(g) {
   // 5) İşleme özel
   const L = num(g.L);
   let ae = num(g.ae), ap = num(g.ap), z = Math.max(1, Math.round(num(g.z) || (op === 'matkap' ? 2 : 4)));
-  let hexOran = 1, ldStep = null, Dn = D, sk = 1, tarak = null, rE = 1;
+  let hexOran = 1, ldStep = null, Dn = D, sk = 1, tarak = null, rE = 1, aeTarak = null, Ruc = 0;
   if (op === 'freze') {
     ae = ae == null ? D * .5 : Math.min(ae, D); ap = ap == null ? D : ap;
     // radyüslü / küresel uçta sığ pasoda etkin çap küçülür, talaş incelir (eksenel talaş inceltme)
-    const R = g.ucTip === 'kure' ? D / 2 : g.ucTip === 'rad' ? clamp(num(g.R) || 0, 0, D / 2) : 0;
-    if (R > 0 && ap < R) { sk = Math.sqrt(1 - Math.pow((R - ap) / R, 2)); Dn = D - 2 * R + 2 * R * sk; }
+    const R = Ruc = g.ucTip === 'kure' ? D / 2 : g.ucTip === 'rad' ? clamp(num(g.R) || 0, 0, D / 2) : 0;
+    const egim = g.ucTip === 'kure' ? clamp(num(g.egim) || 0, 0, 89) * Math.PI / 180 : 0;
+    // eğik küresel uç (ilerleme yönünde): kesen en dış nokta açısı = acos((R−ap)/R) + eğim (Sandvik Deff formülü)
+    if (egim > 0) { sk = Math.sin(Math.min(Math.acos(clamp((R - ap) / R, -1, 1)) + egim, Math.PI / 2)); Dn = D * sk; }
+    else if (R > 0 && ap < R) { sk = Math.sqrt(1 - Math.pow((R - ap) / R, 2)); Dn = D - 2 * R + 2 * R * sk; }
+    if (kTip && kTip !== 'yuv') sk = Math.sin(+kTip * Math.PI / 180); // giriş açısı talaşı inceltir: hex = fz·sin κr
     rE = Math.min(ae / Dn, 1); // radyal kavrama etkin çapa göre
     const r = rE, ld = (L || 3 * D) / D;
     // sarkma kademesi (tırlama eğilimi). Değişken helis etkiyi azaltır.
@@ -202,7 +215,7 @@ function hesapla(g) {
     if (r < .5) hexOran = 2 * Math.sqrt(r - r * r);
     const ti = clamp(1 / hexOran, 1, 5);
     // iki inceltme üst üste: toplam telafi ×3 ile sınırlı. shortcut: muhafazakâr tavan; deneyle (geri bildirim) açılabilir
-    const ek = sk < 1 ? clamp(1 / sk, 1, Math.max(1, 3 / ti)) : 1;
+    const ek = sk < 1 ? clamp(1 / sk, 1, Math.max(1, (g.ucTip === 'kure' ? 2 : kTip ? Math.max(3, 1.2 / sk) : 3) / ti)) : 1;
     hexOran *= sk;
     fak('Radyal kavrama ae/D', vR, r >= 1 ? .9 : ti, r >= 1 ? 'Tam kanal' : r < .5 ? `%${(r * 100).toFixed(0)} — talaş inceltme ×${ti.toFixed(2)}` : `%${(r * 100).toFixed(0)}`);
     if (r > .4 && r < .6 && ld > 4) uyar('%50 kavrama uzun takımda tırlamaya en açık bölgedir; %10–25 kavramaya geçin.', 'bilgi');
@@ -210,9 +223,13 @@ function hesapla(g) {
     const apF = hem ? 1 : apd <= 1 ? 1 : apd <= 1.5 ? .95 : apd <= 2 ? .9 : .8;
     fak('Eksenel derinlik ap/D', 1, apF, `ap = ${apd.toFixed(2)}×D${hem ? ' (HEM/trokoidal, düşük ae)' : ''}`);
     if (r >= 1 && apd > 1) uyar('Tam kanal açarken ap 1×D\'yi geçmemeli; talaş tahliyesi sorun olur.');
-    if (sk < 1) fak('Uç geometrisi (sığ paso)', 1, ek, `Etkin çap Ø${Dn.toFixed(2)} — devir buna göre, eksenel talaş inceltme ×${ek.toFixed(2)}`);
+    if (sk < 1 && kTip && kTip !== 'yuv') fak('Giriş açısı κr', 1, ek, `${kTip}° — talaş inceltme ×${ek.toFixed(2)}`);
+    else if (sk < 1) fak('Uç geometrisi (sığ paso)', 1, ek, `Etkin çap Ø${Dn.toFixed(2)} — devir buna göre, eksenel talaş inceltme ×${ek.toFixed(2)}`);
     if (g.ucTip === 'kure' && ae < D) tarak = R - Math.sqrt(R * R - ae * ae / 4);
-    if (g.ucTip === 'kure' && ap < .05 * D) uyar('Küresel uçta çok sığ pasoda merkez (sıfır hız) keser; mümkünse takımı/parçayı 10–15° eğin.', 'bilgi');
+    const th = num(g.tarakHedef);
+    if (g.ucTip === 'kure' && th > 0) { const h = Math.min(th / 1000, R); aeTarak = 2 * Math.sqrt(2 * R * h - h * h);
+      if (ae > aeTarak * 1.001) uyar(`${th} µm tarak için adım (ae) en fazla ${aeTarak.toFixed(2)} mm olmalı; şu an ${ae} mm.`); }
+    if (g.ucTip === 'kure' && ap < .05 * D && egim < 5 * Math.PI / 180) uyar('Küresel uçta çok sığ pasoda merkez (sıfır hız) keser; mümkünse takımı/parçayı 10–15° eğin.', 'bilgi');
   } else if (op === 'matkap' || op === 'kilavuz') {
     const dr = (num(g.derinlik) || 3 * D) / D;
     if (op === 'matkap') {
@@ -307,9 +324,11 @@ function hesapla(g) {
     for (let th = 0; th < iki; th += Math.PI / 90) {
       let Fx = 0, Fy = 0;
       for (let j = 0; j < z; j++) for (let s = 0; s < N; s++) {
-        const phi = (((th + j * iki / z - (s + .5) * dz * tb / (Dn / 2)) % iki) + iki) % iki;
+        const y = (s + .5) * dz, u = Ruc > 0 && y < Ruc ? Math.sqrt(1 - Math.pow((Ruc - y) / Ruc, 2)) : kTip ? sk : 1; // dilimin yerel sin(κ)
+        const rl = D / 2 - Ruc + Ruc * u;
+        const phi = (((th + j * iki / z - y * tb / Math.max(rl, .05 * D)) % iki) + iki) % iki;
         if (phi < st || phi > Math.PI) continue;
-        const h = fz * Math.sin(phi) * sk; if (h <= 1e-6) continue;
+        const h = fz * Math.sin(phi) * u; if (h <= 1e-6) continue;
         const Ft = m.kc1 * Math.pow(h, 1 - m.mc) * dz, Fr = Kr * Ft;
         Fx += -Ft * Math.cos(phi) - Fr * Math.sin(phi); Fy += Ft * Math.sin(phi) - Fr * Math.cos(phi);
       }
@@ -322,7 +341,7 @@ function hesapla(g) {
     if (op === 'freze') {
       Lr = L || 3 * D; Fp = freKuvvet(f);
       a = Math.max(Lr - ap / 2, Lr / 2); // kuvvet paso ortasına etki eder
-      d = .8 * D; E = tm.E; k = (TUT[g.tut] || TUT.er).k * kon.k * dur.k; // kanal açılmış çekirdek ≈ 0.8D
+      d = (takma ? .75 : .8) * D; E = takma ? 210000 : tm.E; k = (TUT[g.tut] || TUT.er).k * kon.k * dur.k; // kanal açılmış çekirdek ≈ 0.8D
     } else if (op === 'tarama') {
       d = num(g.barD) || D * .7; Lr = num(g.barL) || d * 3; a = Lr; const bar = BAR[g.barM] || BAR.celik;
       Fp = fiz0.fc * 1.1; E = bar.E; k = dur.k;
@@ -334,7 +353,7 @@ function hesapla(g) {
   let sh = sehim(fiz);
   if (sh) {
     dlim = finis ? Math.min(.01, .005 * D) : null;
-    slim = tm.E >= 450000 ? 1200 : 700; // karbür eğilme dayanımı ~3500–4000 MPa ÷ ~3; Gühring 42CrMo4 kanal verisi (fz .069) ≈ 1150 MPa ile doğrulandı
+    slim = !takma && tm.E >= 450000 ? 1200 : 700; // karbür eğilme dayanımı ~3500–4000 MPa ÷ ~3; Gühring 42CrMo4 kanal verisi (fz .069) ≈ 1150 MPa ile doğrulandı
     const oran = Math.max(finis ? sh.d / dlim : 0, sh.s / slim);
     if (Z && oran > 1.01) {
       const Lr = op === 'freze' ? (L || 3 * D) : (num(g.barL) || (num(g.barD) || D * .7) * 3);
@@ -345,8 +364,10 @@ function hesapla(g) {
       }
       if (finis && sh.d > dlim) engel.push({tip: 'sehim', s: `Sehim ${(sh.d * 1000).toFixed(0)} µm, finiş sınırı ${(dlim * 1000).toFixed(0)} µm. Sarkma ~${(Lr * Math.cbrt(dlim / sh.d)).toFixed(0)} mm'ye inmeli.`});
     } else if (oran > 1.01) { // %1'in altındaki aşım ölçülemez, mesaj kirliliği yapmasın
-      const s = Math.pow(1 / oran, 1 / (1 - m.mc));
+      const s = Math.max(Math.pow(1 / oran, 1 / (1 - m.mc)), .4);
       f *= s; fiz = fizik(f); sh = sehim(fiz);
+      if (s === .4) uyar(finis ? `Bu sarkma ve pasoda ${(dlim * 1000).toFixed(0)} µm finiş hassasiyeti ilerleme kısarak sağlanamaz (sehim ${(sh.d * 1000).toFixed(0)} µm). ap/ae'yi azaltın veya sarkmayı kısaltın.`
+        : 'Takım kırılma sınırında: ilerleme daha fazla kısılmadı, sarkmayı kısaltın veya ap/ae düşürün.', 'tehlike');
       sinir.push(finis ? `Finiş sehim sınırı (${(dlim * 1000).toFixed(0)} µm) için ${fAd} %${((1 - s) * 100).toFixed(0)} düşürüldü.`
                        : `Kırılma riski (eğilme gerilmesi > ${slim} MPa): ${fAd} %${((1 - s) * 100).toFixed(0)} düşürüldü.`);
       if (s < .5) uyar('Takım çok zorlanıyor: sarkmayı kısaltın veya ap düşürün; sadece ilerleme düşürmek sürtünme (rubbing) yapar.', 'tehlike');
@@ -390,7 +411,7 @@ function hesapla(g) {
     n: Math.round(n), vf: fiz.vf, vc, f, fAd, fz: op === 'freze' ? f : op === 'kilavuz' ? null : f / z,
     hex: op === 'freze' ? f * hexOran : null, pc: fiz.pc, pIst: fiz.pc / ETA, pav, mc: fiz.mc, kc: fiz.kc, fc: fiz.fc,
     mrr: fiz.mrr, delta, dlim, sigma, slim, ra, faktorler: F, uyarilar: U, sinirlar: sinir, pv, pf, ld: ldStep,
-    Dn, tarak, sure, engel, omurDk, vcOner, fOner,
+    Dn, tarak, aeTarak, sure, engel, omurDk, vcOner, fOner,
     kilavuzMatkap: op === 'kilavuz' ? (g.klTip === 'form' ? D - f * .45 : D - f) : null,
   };
   return sonuc;
@@ -436,6 +457,6 @@ function hedefAnaliz(g, hedef, tezgahlar) {
   return {ulasildi: yeter(r), bas, son: {n: r.n, vf: r.vf}, adimlar, simdi, sonra};
 }
 
-const api = {MALZ, TM, TUT, KON, DURUM, BAG, SOG, OMUR, BAR, KL_ADIM, TDUR, UC, OMUR_DK, hesapla, hedefAnaliz, hrc2hb, mevcutGuc};
+const api = {MALZ, TM, TUT, KON, DURUM, BAG, SOG, OMUR, BAR, KL_ADIM, TDUR, UC, KTIP, OMUR_DK, hesapla, hedefAnaliz, hrc2hb, mevcutGuc};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Hesap = api;
 })(this);

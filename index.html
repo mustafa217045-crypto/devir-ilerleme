@@ -74,7 +74,14 @@ dialog::backdrop{background:#000a}
 .hedef ul,.hedef ol{margin:0;padding-left:20px;display:grid;gap:4px}
 .hedef ol li small{color:var(--soluk)}
 .hedef .tamam{color:var(--yesil);font-weight:600;margin-top:8px}.hedef .eksik{color:var(--kirmizi);font-weight:600;margin-top:8px}
-#bildirim{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--yesil);color:#06281d;padding:10px 16px;border-radius:10px;font-weight:600;z-index:20}
+.gizli{display:none!important}
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+#sayfalar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--kart);border-top:1px solid var(--cizgi);padding-bottom:env(safe-area-inset-bottom)}
+#sayfalar button{flex:1;border:0;border-radius:0;background:none;color:var(--soluk);padding:10px 2px 12px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#sayfalar button span{font-size:18px;line-height:1}
+#sayfalar button[aria-pressed=true]{color:var(--vurgu);font-weight:600}
+#sayfaBos{color:var(--soluk);font-size:14px}
+#bildirim{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--yesil);color:#06281d;padding:10px 16px;border-radius:10px;font-weight:600;z-index:20}
 </style>
 </head>
 <body>
@@ -83,15 +90,15 @@ dialog::backdrop{background:#000a}
 <main>
 <div id="sonuc" class="kart" aria-live="polite"></div>
 <form id="form" onsubmit="return false">
-  <section>
-    <h2>Hedef devir / ilerleme (ops.)</h2>
+  <section data-sayfa="hedef">
+    <h2>Hedef devir / ilerleme</h2>
     <div class="alanlar">
       <label>Hedef S (dev/dk)<input data-k="hedefS" type="number" inputmode="numeric" placeholder="ör. 6000"></label>
       <label id="hedefFAlan">Hedef F (mm/dk)<input data-k="hedefF" type="number" inputmode="decimal" step="any" placeholder="ör. 1500"></label>
     </div>
     <p class="ipucu">Ulaşmak istediğin değerleri gir: bu değerlerde ne olacağını ve hedefe ulaşmak için neyin değişmesi gerektiğini gösterir.</p>
   </section>
-  <section>
+  <section data-sayfa="hesap">
     <h2>Tezgah ve malzeme</h2>
     <div class="alanlar">
       <label class="genis">Tezgah<select data-k="tezgah" id="tezgahSec"></select></label>
@@ -100,7 +107,7 @@ dialog::backdrop{background:#000a}
       <label>Birim<select data-k="sertBirim"><option>HRC</option><option>HB</option></select></label>
     </div>
   </section>
-  <section>
+  <section data-sayfa="hesap">
     <h2>Takım</h2>
     <div class="alanlar">
       <label class="genis">Kayıtlı takım<select data-k="takim" id="takimSec"></select></label>
@@ -108,11 +115,16 @@ dialog::backdrop{background:#000a}
       <label><span data-lbl="D">Takım çapı D (mm)</span><input data-k="D" type="number" inputmode="decimal" step="any" value="10"></label>
       <label data-op="freze rayba">Ağız sayısı z<input data-k="z" type="number" inputmode="numeric" value="4"></label>
       <label data-op="freze">Sarkma L (mm)<input data-k="L" type="number" inputmode="decimal" step="any" placeholder="tutucudan uca"></label>
-      <label data-op="freze">Uç tipi<select data-k="ucTip" id="ucSec"></select></label>
-      <label data-op="freze" id="rAlan">Köşe radyüsü R (mm)<input data-k="R" type="number" inputmode="decimal" step="any"></label>
+      <label data-op="freze matkap">Takım tipi<select data-k="govde" id="govdeSec"><option value="">Yekpare (tek parça)</option><option value="takma">Takma uçlu</option></select></label>
+      <label data-op="freze" class="takmaAlan">Giriş açısı / uç<select data-k="kTip" id="kTipSec"></select></label>
+      <label data-op="freze" class="takmaAlan" id="iCAlan">Yuvarlak uç çapı iC (mm)<input data-k="iC" type="number" inputmode="decimal" step="any" placeholder="ör. 12"></label>
+      <label data-op="freze" class="yekpareAlan">Uç tipi<select data-k="ucTip" id="ucSec"></select></label>
+      <label data-op="freze" class="yekpareAlan" id="rAlan">Köşe radyüsü R (mm)<input data-k="R" type="number" inputmode="decimal" step="any"></label>
+      <label data-op="freze" class="kureAlan yekpareAlan">Eğim açısı (°)<input data-k="egim" type="number" inputmode="decimal" step="any" placeholder="0 = dik"></label>
+      <label data-op="freze" class="kureAlan yekpareAlan">İstenen tarak (µm)<input data-k="tarakHedef" type="number" inputmode="decimal" step="any" placeholder="ops."></label>
       <label>Takım durumu<select data-k="takimDurum" id="tdurSec"></select></label>
       <label data-op="freze matkap rayba tarama" class="genis" id="tutAlan">Tutucu<select data-k="tut" id="tutSec"></select></label>
-      <label data-op="freze" class="kutu genis"><input data-k="helis" type="checkbox">Değişken helis / titreşim önleyici takım</label>
+      <label data-op="freze" class="kutu genis yekpareAlan"><input data-k="helis" type="checkbox">Değişken helis / titreşim önleyici takım</label>
       <label data-op="kilavuz">Adım P (mm)<input data-k="P" type="number" inputmode="decimal" step="any" placeholder="otomatik"></label>
       <label data-op="kilavuz">Kılavuz tipi<select data-k="klTip"><option value="kesme">Kesme (spiral / düz)</option><option value="form">Ovalama (form)</option></select></label>
       <label data-op="torna tarama">Köşe radüsü r (mm)<input data-k="r" type="number" inputmode="decimal" step="any" value="0.8"></label>
@@ -123,7 +135,7 @@ dialog::backdrop{background:#000a}
     </div>
     <p class="ipucu" id="bilemeIpucu" hidden>Bilenmiş takımda D alanına ölçülen gerçek çapı girin.</p>
   </section>
-  <section>
+  <section data-sayfa="hesap">
     <h2>Kesme</h2>
     <div class="alanlar">
       <label data-op="freze">ae radyal (mm)<input data-k="ae" type="number" inputmode="decimal" step="any" placeholder="D/2"></label>
@@ -134,7 +146,7 @@ dialog::backdrop{background:#000a}
       <label data-op="torna tarama">Hedef Ra (µm, ops.)<input data-k="raHedef" type="number" inputmode="decimal" step="any"></label>
     </div>
   </section>
-  <section>
+  <section data-sayfa="kosul">
     <h2>Koşullar</h2>
     <div class="alanlar">
       <label>Parça bağlama<select data-k="baglama" id="bagSec"></select></label>
@@ -142,8 +154,8 @@ dialog::backdrop{background:#000a}
       <label>Ömür hedefi<select data-k="omur" id="omurSec"></select></label>
     </div>
   </section>
-  <section>
-    <h2>Süre ve maliyet (ops.)</h2>
+  <section data-sayfa="maliyet">
+    <h2>Süre ve maliyet</h2>
     <div class="alanlar">
       <label data-op="freze torna tarama">Parça başı kesme yolu (mm)<input data-k="yol" type="number" inputmode="decimal" step="any" placeholder="CAM'den"></label>
       <label data-op="matkap kilavuz rayba">Parça başı delik adedi<input data-k="adet" type="number" inputmode="numeric"></label>
@@ -152,7 +164,7 @@ dialog::backdrop{background:#000a}
     </div>
     <p class="ipucu">Tezgah saat ücreti Tezgahlar ekranından girilir.</p>
   </section>
-  <section>
+  <section data-sayfa="kosul">
     <h2>Katalog değeri (ops.)</h2>
     <div class="alanlar">
       <label>Katalog Vc (m/dk)<input data-k="vcKat" type="number" inputmode="decimal" step="any" placeholder="tablodan"></label>
@@ -160,8 +172,16 @@ dialog::backdrop{background:#000a}
     </div>
     <p class="ipucu">Takımın kataloğundaki değeri girersen tablo yerine o kullanılır, tüm düzeltmeler onun üstüne uygulanır.</p>
   </section>
+  <section data-sayfa="detay" id="sayfaBos">Tezgahta denediğin sonucu buradan bildir; hesaba giren her faktörü yanda/aşağıda görürsün.</section>
 </form>
 </main>
+<nav id="sayfalar" aria-label="Sayfa">
+  <button type="button" data-s="hesap"><span>⚙</span>Hesap</button>
+  <button type="button" data-s="kosul"><span>☰</span>Koşullar</button>
+  <button type="button" data-s="hedef"><span>🎯</span>Hedef</button>
+  <button type="button" data-s="maliyet"><span>₺</span>Maliyet</button>
+  <button type="button" data-s="detay"><span>ⓘ</span>Detay</button>
+</nav>
 
 <dialog id="kayitDlg">
   <h2 id="kayitBaslik" style="margin:0 0 4px;font-size:18px"></h2>
@@ -194,7 +214,7 @@ const adlar = obj => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, 
 const secenek = obj => Object.entries(obj).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
 const doldur = (sel, obj) => { sel.innerHTML = secenek(adlar(obj)); };
 doldur($('#tmSec'), H.TM); doldur($('#tutSec'), H.TUT); doldur($('#bagSec'), H.BAG); doldur($('#sogSec'), H.SOG);
-doldur($('#omurSec'), H.OMUR); doldur($('#barSec'), H.BAR); doldur($('#ucSec'), H.UC); doldur($('#tdurSec'), H.TDUR);
+doldur($('#omurSec'), H.OMUR); doldur($('#barSec'), H.BAR); doldur($('#ucSec'), H.UC); doldur($('#kTipSec'), H.KTIP); doldur($('#tdurSec'), H.TDUR);
 $('#malzSec').innerHTML = ['P','M','K','N','S','H'].map(g => `<optgroup label="${g}">` + H.MALZ.filter(m => m.iso === g).map(m => `<option value="${m.id}">${m.ad.slice(4)}</option>`).join('') + '</optgroup>').join('');
 $('#malzSec').value = 'p2'; $('#tutSec').value = 'er'; $('#omurSec').value = 'normal'; $('#bagSec').value = 'normal';
 
@@ -222,6 +242,13 @@ function uygulaIslem() {
   const tz = seciliTezgah();
   $('#tutAlan').hidden = !['freze','matkap','rayba'].includes(op) && !(op === 'tarama' && tz.tip !== 'torna');
   $('#rAlan').hidden = op !== 'freze' || $('#ucSec').value !== 'rad';
+  document.querySelectorAll('.kureAlan').forEach(x => x.hidden = op !== 'freze' || $('#ucSec').value !== 'kure');
+  const tk = $('#govdeSec').value === 'takma';
+  if (op === 'freze') {
+    document.querySelectorAll('.yekpareAlan').forEach(x => { if (tk) x.hidden = true; });
+    document.querySelectorAll('.takmaAlan').forEach(x => x.hidden = !tk);
+    $('#iCAlan').hidden = !tk || $('#kTipSec').value !== 'yuv';
+  } else document.querySelectorAll('.takmaAlan').forEach(x => x.hidden = true);
   $('#bilemeIpucu').hidden = !$('#tdurSec').value.startsWith('bil');
   const istenen = op === 'torna' ? 'torna' : op === 'tarama' ? null : 'freze';
   if (istenen && tz.tip !== istenen) { const t = veri.tezgah.find(t => t.tip === istenen); if (t) $('#tezgahSec').value = t.id; }
@@ -245,7 +272,7 @@ function hesapla() {
   if (!(+g.D > 0)) { $('#sonuc').innerHTML = '<p>Çap girin.</p>'; son = null; return; }
   const r = H.hesapla(g), op = g.islem; son = r;
   const fBirim = op === 'freze' ? 'mm/diş' : 'mm/dev';
-  let h = `<div class="buyuk"><div><span>Devir S</span><b>${f(r.n)}</b><span>dev/dk</span></div><div><span>İlerleme F</span><b>${f(r.vf)}</b><span>mm/dk</span></div></div><dl class="ozet">`;
+  let h = `<div class="buyuk"><div><span>Devir S</span><b>${f(r.n)}</b><span>dev/dk</span></div><div><span>İlerleme F</span><b>${f(r.vf)}</b><span>mm/dk</span></div></div><dl class="ozet" data-sayfa="hesap kosul">`;
   h += `<dt>Kesme hızı Vc</dt><dd>${f(r.vc)} m/dk</dd>`;
   if (Math.abs(r.Dn - +g.D) > 1e-6) h += `<dt>Etkin kesme çapı</dt><dd>Ø${f(r.Dn, 2)}</dd>`;
   if (op === 'kilavuz') h += `<dt>Adım (F = S × P)</dt><dd>${f(r.f, 2)} mm</dd><dt>Matkap çapı</dt><dd>Ø${f(r.kilavuzMatkap, 2)}</dd>`;
@@ -258,14 +285,16 @@ function hesapla() {
   if (r.delta != null) h += `<dt>Takım sehimi</dt><dd>${f(r.delta * 1000)} µm</dd>`;
   if (r.ra != null) h += `<dt>Teorik yüzey Ra</dt><dd>${f(r.ra, 2)} µm</dd>`;
   if (r.tarak != null) h += `<dt>Tarak yüksekliği</dt><dd>${f(r.tarak * 1000, 1)} µm</dd>`;
+  if (r.aeTarak != null) h += `<dt>İstenen tarak için en fazla ae</dt><dd>${f(r.aeTarak, 2)} mm</dd>`;
   if (r.sure) {
     const s = r.sure, top = (s.takimTL || 0) + (s.tezTL || 0);
-    h += `<dt class="baslik">Süre ve maliyet (parça başı)</dt><dt>Kesme süresi</dt><dd>${sureYaz(s.tKes)}</dd><dt>Takım ömrü</dt><dd>${f(s.omurDk)} dk</dd><dt>Takım başına parça</dt><dd>${f(s.parca, s.parca < 10 ? 1 : 0)}</dd>`;
+    h += `</dl><dl class="ozet" data-sayfa="maliyet"><dt class="baslik">Süre ve maliyet (parça başı)</dt><dt>Kesme süresi</dt><dd>${sureYaz(s.tKes)}</dd><dt>Takım ömrü</dt><dd>${f(s.omurDk)} dk</dd><dt>Takım başına parça</dt><dd>${f(s.parca, s.parca < 10 ? 1 : 0)}</dd>`;
     if (s.takimTL != null) h += `<dt>Takım maliyeti</dt><dd>${f(s.takimTL, 2)} TL</dd>`;
     if (s.tezTL != null) h += `<dt>Tezgah maliyeti</dt><dd>${f(s.tezTL, 2)} TL</dd>`;
     if (s.takimTL != null && s.tezTL != null) h += `<dt><b>Toplam</b></dt><dd><b>${f(top, 2)} TL</b></dd>`;
   }
-  h += '</dl><ul class="mesaj">';
+  if (!r.sure) h += '</dl><p class="ipucu" data-sayfa="maliyet">Parça başı kesme yolu (veya delik adedi) girince süre ve maliyet burada çıkar.</p><dl>';
+  h += '</dl><ul class="mesaj" data-sayfa="hesap kosul">';
   r.sinirlar.forEach(s => h += `<li class="sinir">${esc(s)}</li>`);
   r.uyarilar.forEach(u => h += `<li class="${u.sev}">${esc(u.s)}</li>`);
   h += '</ul>';
@@ -274,7 +303,7 @@ function hesapla() {
   if (hS > 0 && (op === 'kilavuz' || hF > 0)) {
     const a = H.hedefAnaliz(g, {n: hS, vf: hF}, veri.tezgah);
     const hEng = list => list.length ? '<ul>' + list.map(e => `<li>${esc(e.s)}</li>`).join('') + '</ul>' : '<ul><li>Engel yok, değerler güvenli aralıkta.</li></ul>';
-    h += `<div class="hedef"><b>🎯 Hedef: S ${f(hS)} · F ${op === 'kilavuz' ? f(hS * r.f) : f(hF)} mm/dk</b>`;
+    h += `<div class="hedef" data-sayfa="hedef"><b>🎯 Hedef: S ${f(hS)} · F ${op === 'kilavuz' ? f(hS * r.f) : f(hF)} mm/dk</b>`;
     if (a.ulasildi && !a.adimlar.length) h += `<div class="tamam">✓ Bu şartlarda hedefe zaten ulaşılıyor (öneri S ${f(a.son.n)} · F ${f(a.son.vf)}).</div>`;
     else {
       h += `<div class="alt">Şu anki düzende bu değerlerle çalışırsan:</div>${hEng(a.simdi.engel)}<div class="alt">Tahmini takım ömrü: ${f(a.simdi.omurDk, 1)} dk</div>`;
@@ -284,16 +313,25 @@ function hesapla() {
     }
     h += '</div>';
   }
+  else h += '<p class="ipucu" data-sayfa="hedef">Ulaşmak istediğin S ve F değerlerini gir; ne gerektiği burada çıkar.</p>';
   const og = g.ogren;
-  h += `<div class="geri"><b>Tezgahta denedin mi? Söyle, öğreneyim.</b>
+  h += `<div class="geri" data-sayfa="detay"><b>Tezgahta denedin mi? Söyle, öğreneyim.</b>
     <div class="dugmeler"><button type="button" data-gb="tuttu">✓ Tuttu</button><button type="button" data-gb="arttir">↑ Daha fazla gider</button><button type="button" data-gb="titre">〰 Titreşti / zorlandı</button><button type="button" data-gb="kirdi">✗ Kırıldı / ağız attı</button></div>
     <div class="satir"><label>Kullandığım S<input id="gS" type="number" inputmode="numeric"></label><label>Kullandığım F<input id="gF" type="number" inputmode="decimal" step="any"${op === 'kilavuz' ? ' disabled placeholder="S × P"' : ''}></label><button type="button" data-gb="gercek">Kaydet</button></div>
     <small>${og ? `Bu tezgah + malzeme + işlem${g.takim ? ' + takım' : ''} için öğrenilen: Vc ${yuzde(og.vc)}, ${r.fAd} ${yuzde(og.f)} (${og.adet} kayıt)<button type="button" data-gb="sifirla">Sıfırla</button>` : 'Bu tezgah + malzeme + işlem için henüz kayıt yok.'}</small></div>`;
-  h += `<details open><summary>Hesaba giren faktörler (Vc ${yuzde(r.pv)}, ${r.fAd} ${op === 'kilavuz' ? '—' : yuzde(r.pf)})</summary><table><thead><tr><th>Faktör</th><th class="s">Vc</th><th class="s">${r.fAd}</th></tr></thead><tbody>`;
+  h += `<details open data-sayfa="detay"><summary>Hesaba giren faktörler (Vc ${yuzde(r.pv)}, ${r.fAd} ${op === 'kilavuz' ? '—' : yuzde(r.pf)})</summary><table><thead><tr><th>Faktör</th><th class="s">Vc</th><th class="s">${r.fAd}</th></tr></thead><tbody>`;
   r.faktorler.forEach(x => h += `<tr><td>${esc(x.ad)}<br><small>${esc(x.not)}</small></td><td class="s">${yuzde(x.vc)}</td><td class="s">${yuzde(x.f)}</td></tr>`);
   h += '</tbody></table><p class="ipucu">Katsayılar atölye başlangıç değeridir. Tezgah başında sesi ve talaşı dinleyip geri bildirim verin.</p></details>';
   $('#sonuc').innerHTML = h;
+  sayfaGoster();
 }
+let sayfa = localStorage.getItem('dh_sayfa') || 'hesap';
+function sayfaGoster(s) {
+  if (s) { sayfa = s; localStorage.setItem('dh_sayfa', s); window.scrollTo(0, 0); }
+  document.querySelectorAll('[data-sayfa]').forEach(el => el.classList.toggle('gizli', !el.dataset.sayfa.split(' ').includes(sayfa)));
+  document.querySelectorAll('#sayfalar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === sayfa));
+}
+$('#sayfalar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) sayfaGoster(b.dataset.s); });
 
 // --- öğrenen sistem ---
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -335,6 +373,7 @@ const KAYIT = {
     ['ad', 'Adı / kodu', 'text', {req: 1, genis: 1, ph: 'ör. Nanaloy Ø10 4A AlTiN'}],
     ['islem', 'İşlem', 'sel', {sec: ISLEM}], ['tm', 'Takım malzemesi', 'sel', {sec: adlar(H.TM)}],
     ['D', 'Çap D (mm)', 'num', {req: 1}], ['z', 'Ağız sayısı', 'num', {}],
+    ['govde', 'Takım tipi', 'sel', {sec: {'': 'Yekpare', takma: 'Takma uçlu'}}], ['kTip', 'Takma uç giriş açısı', 'sel', {sec: adlar(H.KTIP)}], ['iC', 'Yuvarlak uç iC', 'num', {}],
     ['ucTip', 'Uç tipi', 'sel', {sec: adlar(H.UC)}], ['R', 'Köşe radyüsü R', 'num', {}],
     ['L', 'Sarkma L (mm)', 'num', {}], ['tut', 'Tutucu', 'sel', {sec: adlar(H.TUT)}],
     ['takimDurum', 'Durumu', 'sel', {sec: adlar(H.TDUR)}],
@@ -392,7 +431,7 @@ kf.addEventListener('submit', e => {
 });
 
 // kayıtlı takımı forma uygula
-const TAKIM_ALAN = ['tm', 'D', 'z', 'ucTip', 'R', 'L', 'tut', 'takimDurum', 'vcKat', 'fKat', 'fiyat', 'omurDk'];
+const TAKIM_ALAN = ['tm', 'D', 'z', 'govde', 'kTip', 'iC', 'ucTip', 'R', 'L', 'tut', 'takimDurum', 'vcKat', 'fKat', 'fiyat', 'omurDk'];
 function takimUygula() {
   const t = veri.takim.find(x => x.id === $('#takimSec').value); if (!t) return;
   TAKIM_ALAN.forEach(k => { const el = $(`#form [data-k="${k}"]`); if (el && t[k] !== undefined) el.value = t[k]; });
@@ -409,12 +448,12 @@ if (!$('#tezgahSec').value) $('#tezgahSec').selectedIndex = 0;
 $('#form').addEventListener('input', hesapla);
 $('#form').addEventListener('change', e => {
   if (e.target.id === 'takimSec') takimUygula();
-  if (['tezgahSec', 'takimSec', 'ucSec', 'tdurSec'].includes(e.target.id)) uygulaIslem();
+  if (['tezgahSec', 'takimSec', 'ucSec', 'tdurSec', 'govdeSec', 'kTipSec'].includes(e.target.id)) uygulaIslem();
   hesapla();
 });
 uygulaIslem(); hesapla();
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {const eski=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(eski)location.reload()})} // yeni sürüm gelince bir kere yenile
 </script>
 </body>
 </html>
